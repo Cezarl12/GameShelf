@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Card } from '../components/common';
+import EditGameModal from '../components/library/EditGameModal';
 import GameCard from '../components/library/GameCard';
 import { getApiErrorMessage } from '../services/api';
 import { libraryService } from '../services/libraryService';
@@ -49,6 +50,11 @@ function LibraryPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<LibraryItem | null>(null);
+  const [feedback, setFeedback] = useState<{
+    variant: 'success' | 'info';
+    message: string;
+  } | null>(null);
 
   const fetchLibraryData = useCallback(async () => {
     setIsLoading(true);
@@ -117,6 +123,28 @@ function LibraryPage() {
     setPlatformFilter('');
     setSearchQuery('');
     setPage(1);
+  };
+
+  const handleGameSaved = (updated: LibraryItem) => {
+    setSelectedItem(null);
+    setFeedback({
+      variant: 'success',
+      message: `„${updated.game.title}” a fost actualizat cu succes.`,
+    });
+    void fetchLibraryData();
+  };
+
+  const handleGameDeleted = (_deletedId: string, title: string) => {
+    setSelectedItem(null);
+    setFeedback({
+      variant: 'info',
+      message: `„${title}” a fost șters din bibliotecă.`,
+    });
+    if (items.length === 1 && page > 1) {
+      setPage((p) => Math.max(1, p - 1));
+    } else {
+      void fetchLibraryData();
+    }
   };
 
   const statusTabs: { value: StatusFilter; label: string; count?: number }[] = [
@@ -327,6 +355,22 @@ function LibraryPage() {
         </div>
       </Card>
 
+      {/* Feedback Banner */}
+      {feedback && (
+        <Alert variant={feedback.variant}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{feedback.message}</span>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="text-xs font-medium opacity-75 hover:opacity-100"
+            >
+              Închide
+            </button>
+          </div>
+        </Alert>
+      )}
+
       {/* Error State */}
       {error && (
         <Alert variant="error" title="Eroare la încărcare">
@@ -393,13 +437,23 @@ function LibraryPage() {
           {viewMode === 'grid' ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {filteredItems.map((item) => (
-                <GameCard key={item.id} item={item} viewMode="grid" />
+                <GameCard
+                  key={item.id}
+                  item={item}
+                  viewMode="grid"
+                  onSelect={setSelectedItem}
+                />
               ))}
             </div>
           ) : (
             <div className="space-y-3">
               {filteredItems.map((item) => (
-                <GameCard key={item.id} item={item} viewMode="list" />
+                <GameCard
+                  key={item.id}
+                  item={item}
+                  viewMode="list"
+                  onSelect={setSelectedItem}
+                />
               ))}
             </div>
           )}
@@ -435,6 +489,14 @@ function LibraryPage() {
           )}
         </>
       )}
+
+      <EditGameModal
+        item={selectedItem}
+        isOpen={Boolean(selectedItem)}
+        onClose={() => setSelectedItem(null)}
+        onSaved={handleGameSaved}
+        onDeleted={handleGameDeleted}
+      />
     </section>
   );
 }
