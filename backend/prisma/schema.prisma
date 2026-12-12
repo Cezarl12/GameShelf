@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,6 +5,12 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum GameStatus {
+  WANT_TO_PLAY
+  PLAYING
+  COMPLETED
 }
 
 model User {
@@ -35,22 +35,26 @@ model Game {
   genres      String?
   userGames   UserGame[]
 
+  @@index([title])
   @@map("games")
 }
 
 model UserGame {
-  id        String   @id @default(uuid()) @db.Uuid
-  status    String
+  id        String     @id @default(uuid()) @db.Uuid
+  status    GameStatus @default(WANT_TO_PLAY)
   rating    Int?
   review    String?
-  addedAt   DateTime @default(now()) @map("added_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  userId    String   @map("user_id") @db.Uuid
-  gameId    String   @map("game_id") @db.Uuid
+  addedAt   DateTime   @default(now()) @map("added_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  userId    String     @map("user_id") @db.Uuid
+  gameId    String     @map("game_id") @db.Uuid
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
   @@unique([userId, gameId])
+  @@index([userId, status])
+  @@index([userId, addedAt])
+  @@index([gameId])
   @@map("user_games")
 }
