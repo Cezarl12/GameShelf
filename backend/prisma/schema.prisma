@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GameStatus {
+  WANT_TO_PLAY
+  PLAYING
+  COMPLETED
+}
+
+model User {
+  id        String     @id @default(uuid()) @db.Uuid
+  email     String     @unique
+  password  String
+  username  String
+  avatarUrl String?    @map("avatar_url")
+  createdAt DateTime   @default(now()) @map("created_at")
+  userGames UserGame[]
+
+  @@map("users")
+}
+
+model Game {
+  id          String     @id @default(uuid()) @db.Uuid
+  rawgId      Int?       @unique @map("rawg_id")
+  title       String
+  coverUrl    String?    @map("cover_url")
+  platform    String?
+  releaseYear Int?       @map("release_year")
+  genres      String?
+  userGames   UserGame[]
+
+  @@index([title])
+  @@map("games")
+}
+
+model UserGame {
+  id        String     @id @default(uuid()) @db.Uuid
+  status    GameStatus @default(WANT_TO_PLAY)
+  rating    Int?
+  review    String?
+  addedAt   DateTime   @default(now()) @map("added_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  userId    String     @map("user_id") @db.Uuid
+  gameId    String     @map("game_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+  @@index([userId, status])
+  @@index([userId, addedAt])
+  @@index([gameId])
+  @@map("user_games")
+}
