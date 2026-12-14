@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    container_name: gameshelf-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gameshelf
+      POSTGRES_PASSWORD: gameshelf_dev_password
+      POSTGRES_DB: gameshelf
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
