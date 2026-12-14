@@ -92,6 +92,10 @@ async function main() {
       status: 'COMPLETED' as const,
       rating: 10,
       review: 'Poveste excelentă și o lume foarte detaliată.',
+      hoursPlayed: 112.5,
+      matchesPlayed: null,
+      wins: null,
+      losses: null,
     },
     {
       userId: alice.id,
@@ -99,6 +103,10 @@ async function main() {
       status: 'PLAYING' as const,
       rating: 9,
       review: 'Dificil, dar merită fiecare oră jucată.',
+      hoursPlayed: 48.0,
+      matchesPlayed: 30,
+      wins: 18,
+      losses: 10,
     },
     {
       userId: alice.id,
@@ -106,6 +114,10 @@ async function main() {
       status: 'WANT_TO_PLAY' as const,
       rating: null,
       review: null,
+      hoursPlayed: null,
+      matchesPlayed: null,
+      wins: null,
+      losses: null,
     },
     {
       userId: bob.id,
@@ -113,6 +125,10 @@ async function main() {
       status: 'COMPLETED' as const,
       rating: 10,
       review: 'Cel mai bun joc open-world pe care l-am jucat.',
+      hoursPlayed: 85.5,
+      matchesPlayed: 20,
+      wins: 14,
+      losses: 6,
     },
     {
       userId: bob.id,
@@ -120,6 +136,10 @@ async function main() {
       status: 'COMPLETED' as const,
       rating: 8,
       review: 'Puzzle-uri foarte inteligente și umor bun.',
+      hoursPlayed: 14.0,
+      matchesPlayed: 10,
+      wins: 8,
+      losses: 2,
     },
     {
       userId: bob.id,
@@ -127,6 +147,10 @@ async function main() {
       status: 'WANT_TO_PLAY' as const,
       rating: 7,
       review: 'Îl reiau când am mai mult timp liber.',
+      hoursPlayed: 5.5,
+      matchesPlayed: 3,
+      wins: 2,
+      losses: 1,
     },
   ];
 
