@@ -40,14 +40,18 @@ model Game {
 }
 
 model UserGame {
-  id        String     @id @default(uuid()) @db.Uuid
-  status    GameStatus @default(WANT_TO_PLAY)
-  rating    Int?
-  review    String?
-  addedAt   DateTime   @default(now()) @map("added_at")
-  updatedAt DateTime   @updatedAt @map("updated_at")
-  userId    String     @map("user_id") @db.Uuid
-  gameId    String     @map("game_id") @db.Uuid
+  id            String     @id @default(uuid()) @db.Uuid
+  status        GameStatus @default(WANT_TO_PLAY)
+  rating        Int?
+  review        String?
+  hoursPlayed   Decimal?   @map("hours_played") @db.Decimal(7, 1)
+  matchesPlayed Int?       @map("matches_played")
+  wins          Int?
+  losses        Int?
+  addedAt       DateTime   @default(now()) @map("added_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  userId        String     @map("user_id") @db.Uuid
+  gameId        String     @map("game_id") @db.Uuid
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
@@ -55,6 +59,7 @@ model UserGame {
   @@unique([userId, gameId])
   @@index([userId, status])
   @@index([userId, addedAt])
+  @@index([userId, hoursPlayed])
   @@index([gameId])
   @@map("user_games")
 }
