@@ -1,7 +1,9 @@
 import cors from 'cors';
-import express, { Application, Request, Response } from 'express';
+import express, { Application, NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env';
+import { openApiSpec } from './docs/openapi';
 import { errorHandler } from './middleware/errorHandler';
 import apiRoutes from './routes';
 
@@ -16,6 +18,22 @@ export function createApp(): Application {
     })
   );
   app.use(express.json());
+
+  app.get('/api/docs.json', (_req: Request, res: Response) => {
+    res.json(openApiSpec);
+  });
+
+  app.use(
+    '/api/docs',
+    (_req: Request, res: Response, next: NextFunction) => {
+      res.removeHeader('Content-Security-Policy');
+      next();
+    },
+    swaggerUi.serve,
+    swaggerUi.setup(openApiSpec, {
+      customSiteTitle: 'GameShelf API Docs',
+    })
+  );
 
   app.use('/api', apiRoutes);
 

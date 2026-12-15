@@ -2,6 +2,9 @@ import request from 'supertest';
 import app from '../../src/app';
 import {
   gameRepository,
+  InMemoryGameRepository,
+  InMemoryLibraryRepository,
+  InMemoryUserRepository,
   libraryRepository,
   userRepository,
 } from '../../src/repositories';
@@ -9,9 +12,15 @@ import { gamesService } from '../../src/services';
 
 describe('GameShelf API Integration', () => {
   beforeEach(() => {
-    userRepository.clear();
-    gameRepository.clear();
-    libraryRepository.clear();
+    if (userRepository instanceof InMemoryUserRepository) {
+      userRepository.clear();
+    }
+    if (gameRepository instanceof InMemoryGameRepository) {
+      gameRepository.clear();
+    }
+    if (libraryRepository instanceof InMemoryLibraryRepository) {
+      libraryRepository.clear();
+    }
   });
 
   it('GET /api/health returns 200 { status: "ok" } and security headers', async () => {
