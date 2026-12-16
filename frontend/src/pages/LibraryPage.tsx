@@ -16,7 +16,12 @@ import {
 
 type StatusFilter = 'ALL' | GameStatus;
 type SortOption =
-  'added_at:desc' | 'rating:desc' | 'rating:asc' | 'title:asc' | 'title:desc';
+  | 'added_at:desc'
+  | 'hours_played:desc'
+  | 'rating:desc'
+  | 'rating:asc'
+  | 'title:asc'
+  | 'title:desc';
 
 const PAGE_LIMIT = 12;
 
@@ -30,6 +35,7 @@ const PLATFORM_OPTIONS = [
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'added_at:desc', label: 'Recent adăugate' },
+  { value: 'hours_played:desc', label: 'Ore jucate' },
   { value: 'rating:desc', label: 'Notă (mare → mic)' },
   { value: 'rating:asc', label: 'Notă (mic → mare)' },
   { value: 'title:asc', label: 'Titlu (A → Z)' },

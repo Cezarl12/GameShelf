@@ -3,8 +3,11 @@ import { Alert, Badge, Button, Modal } from '../common';
 import { getApiErrorMessage } from '../../services/api';
 import { libraryService } from '../../services/libraryService';
 import {
+  computeWinRate,
   GAME_STATUS_BADGE_VARIANT,
   GAME_STATUS_LABELS,
+  getItemHoursPlayed,
+  getItemMatchesPlayed,
   type GameStatus,
   type LibraryItem,
 } from '../../types/library';
@@ -20,6 +23,18 @@ interface EditGameModalProps {
 const STATUS_OPTIONS: GameStatus[] = ['WANT_TO_PLAY', 'PLAYING', 'COMPLETED'];
 const RATING_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const MAX_REVIEW_LENGTH = 1000;
+const MAX_HOURS_PLAYED = 99999.9;
+
+function parseOptionalNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : Number.NaN;
+}
+
+function toInputValue(value: number | null | undefined): string {
+  return value !== null && value !== undefined ? String(value) : '';
+}
 
 function EditGameModal({
   item,
@@ -32,6 +47,11 @@ function EditGameModal({
   const [rating, setRating] = useState<number | null>(null);
   const [review, setReview] = useState('');
 
+  const [hoursInput, setHoursInput] = useState('');
+  const [matchesInput, setMatchesInput] = useState('');
+  const [winsInput, setWinsInput] = useState('');
+  const [lossesInput, setLossesInput] = useState('');
+
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -42,6 +62,10 @@ function EditGameModal({
       setStatus(item.status);
       setRating(item.rating);
       setReview(item.review ?? '');
+      setHoursInput(toInputValue(getItemHoursPlayed(item)));
+      setMatchesInput(toInputValue(getItemMatchesPlayed(item)));
+      setWinsInput(toInputValue(item.wins));
+      setLossesInput(toInputValue(item.losses));
       setConfirmingDelete(false);
       setError(null);
     }
@@ -54,10 +78,61 @@ function EditGameModal({
   const normalizedReview = trimmedReview.length > 0 ? trimmedReview : null;
   const isReviewTooLong = review.length > MAX_REVIEW_LENGTH;
 
+  const parsedHours = parseOptionalNumber(hoursInput);
+  const parsedMatches = parseOptionalNumber(matchesInput);
+  const parsedWins = parseOptionalNumber(winsInput);
+  const parsedLosses = parseOptionalNumber(lossesInput);
+
+  let statsValidationError: string | null = null;
+  if (
+    Number.isNaN(parsedHours) ||
+    Number.isNaN(parsedMatches) ||
+    Number.isNaN(parsedWins) ||
+    Number.isNaN(parsedLosses)
+  ) {
+    statsValidationError = 'Introdu valori numerice valide.';
+  } else if (
+    (parsedHours !== null && parsedHours < 0) ||
+    (parsedMatches !== null && parsedMatches < 0) ||
+    (parsedWins !== null && parsedWins < 0) ||
+    (parsedLosses !== null && parsedLosses < 0)
+  ) {
+    statsValidationError = 'Valorile statistice nu pot fi negative.';
+  } else if (parsedHours !== null && parsedHours > MAX_HOURS_PLAYED) {
+    statsValidationError = `Orele jucate nu pot depăși ${MAX_HOURS_PLAYED}.`;
+  } else if (
+    (parsedMatches !== null && !Number.isInteger(parsedMatches)) ||
+    (parsedWins !== null && !Number.isInteger(parsedWins)) ||
+    (parsedLosses !== null && !Number.isInteger(parsedLosses))
+  ) {
+    statsValidationError =
+      'Partidele, victoriile și înfrângerile trebuie să fie numere întregi.';
+  } else if (
+    parsedMatches !== null &&
+    (parsedWins ?? 0) + (parsedLosses ?? 0) > parsedMatches
+  ) {
+    statsValidationError =
+      'Victoriile și înfrângerile nu pot depăși numărul de partide';
+  }
+
+  const liveWinRate =
+    !statsValidationError && parsedWins !== null && parsedLosses !== null
+      ? computeWinRate(parsedWins, parsedLosses)
+      : null;
+
+  const initialHours = getItemHoursPlayed(item);
+  const initialMatches = getItemMatchesPlayed(item);
+  const initialWins = item.wins ?? null;
+  const initialLosses = item.losses ?? null;
+
   const hasChanges =
     status !== item.status ||
     rating !== item.rating ||
-    normalizedReview !== (item.review ?? null);
+    normalizedReview !== (item.review ?? null) ||
+    parsedHours !== initialHours ||
+    parsedMatches !== initialMatches ||
+    parsedWins !== initialWins ||
+    parsedLosses !== initialLosses;
 
   const handleSafeClose = () => {
     if (isBusy) return;
@@ -66,7 +141,7 @@ function EditGameModal({
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isBusy || isReviewTooLong) return;
+    if (isBusy || isReviewTooLong || statsValidationError) return;
 
     if (!hasChanges) {
       onClose();
@@ -81,6 +156,10 @@ function EditGameModal({
         status,
         rating,
         review: normalizedReview,
+        hoursPlayed: parsedHours,
+        matchesPlayed: parsedMatches,
+        wins: parsedWins,
+        losses: parsedLosses,
       });
       onSaved(updated);
     } catch (err) {
@@ -169,7 +248,12 @@ function EditGameModal({
                 form="edit-game-form"
                 variant="primary"
                 isLoading={isSaving}
-                disabled={isBusy || isReviewTooLong || !hasChanges}
+                disabled={
+                  isBusy ||
+                  isReviewTooLong ||
+                  Boolean(statsValidationError) ||
+                  !hasChanges
+                }
               >
                 Salvează
               </Button>
@@ -178,7 +262,7 @@ function EditGameModal({
         )
       }
     >
-      <div className="space-y-5">
+      <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
         {/* Game Summary Header */}
         <div className="flex items-center gap-3.5 rounded-lg border border-border bg-background p-3">
           <div className="h-16 w-12 shrink-0 overflow-hidden rounded-md bg-slate-200">
@@ -345,7 +429,7 @@ function EditGameModal({
 
               <textarea
                 id="edit-game-review"
-                rows={4}
+                rows={3}
                 value={review}
                 onChange={(e) => setReview(e.target.value)}
                 disabled={isBusy}
@@ -356,12 +440,118 @@ function EditGameModal({
                     : 'border-border focus:border-primary focus:ring-primary/20'
                 }`}
               />
+              <p className="mt-1 text-xs text-text-secondary">
+                Nota și recenzia ta vor fi vizibile celorlalți utilizatori.
+              </p>
               {isReviewTooLong && (
                 <p className="mt-1 text-xs text-danger">
                   Recenzia poate avea maximum {MAX_REVIEW_LENGTH} de caractere.
                 </p>
               )}
             </div>
+
+            {/* Game Stats Section (FE-2) */}
+            <fieldset className="space-y-3 rounded-lg border border-border bg-background/60 p-3.5">
+              <legend className="px-1 text-sm font-semibold text-text-primary">
+                Statistici de joc
+              </legend>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="edit-game-hours"
+                    className="mb-1 block text-xs font-medium text-text-primary"
+                  >
+                    Ore jucate
+                  </label>
+                  <input
+                    id="edit-game-hours"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max={MAX_HOURS_PLAYED}
+                    value={hoursInput}
+                    onChange={(e) => setHoursInput(e.target.value)}
+                    disabled={isBusy}
+                    placeholder="ex: 42.5"
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-game-matches"
+                    className="mb-1 block text-xs font-medium text-text-primary"
+                  >
+                    Partide jucate
+                  </label>
+                  <input
+                    id="edit-game-matches"
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={matchesInput}
+                    onChange={(e) => setMatchesInput(e.target.value)}
+                    disabled={isBusy}
+                    placeholder="ex: 50"
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-game-wins"
+                    className="mb-1 block text-xs font-medium text-text-primary"
+                  >
+                    Victorii
+                  </label>
+                  <input
+                    id="edit-game-wins"
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={winsInput}
+                    onChange={(e) => setWinsInput(e.target.value)}
+                    disabled={isBusy}
+                    placeholder="ex: 29"
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-game-losses"
+                    className="mb-1 block text-xs font-medium text-text-primary"
+                  >
+                    Înfrângeri
+                  </label>
+                  <input
+                    id="edit-game-losses"
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={lossesInput}
+                    onChange={(e) => setLossesInput(e.target.value)}
+                    disabled={isBusy}
+                    placeholder="ex: 21"
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text-primary placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+                  />
+                </div>
+              </div>
+
+              {statsValidationError ? (
+                <p role="alert" className="text-xs font-medium text-danger">
+                  {statsValidationError}
+                </p>
+              ) : (
+                <p className="text-xs text-text-secondary">
+                  Procent de victorii:{' '}
+                  <span className="font-semibold text-text-primary">
+                    {liveWinRate !== null ? `${liveWinRate}%` : '—'}
+                  </span>
+                </p>
+              )}
+            </fieldset>
           </form>
         )}
       </div>

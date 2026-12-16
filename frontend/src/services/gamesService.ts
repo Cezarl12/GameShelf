@@ -1,5 +1,6 @@
 import api from './api';
 import type {
+  GameReviewsResponse,
   RawgGameDetails,
   RawgSearchResult,
   SearchGamesResponse,
@@ -15,6 +16,20 @@ export const gamesService = {
 
   async getGameDetails(rawgId: number): Promise<RawgGameDetails> {
     const { data } = await api.get<RawgGameDetails>(`/games/${rawgId}`);
+    return data;
+  },
+
+  async getGameReviews(
+    rawgId: number,
+    page = 1,
+    limit = 10
+  ): Promise<GameReviewsResponse> {
+    const { data } = await api.get<GameReviewsResponse>(
+      `/games/${rawgId}/reviews`,
+      {
+        params: { page, limit },
+      }
+    );
     return data;
   },
 };

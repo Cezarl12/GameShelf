@@ -6,6 +6,7 @@ import RegisterPage from './pages/RegisterPage';
 import LibraryPage from './pages/LibraryPage';
 import SearchPage from './pages/SearchPage';
 import ProfilePage from './pages/ProfilePage';
+import GameDetailsPage from './pages/GameDetailsPage';
 import AboutPage from './pages/AboutPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -22,6 +23,7 @@ function App() {
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/games/:rawgId" element={<GameDetailsPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

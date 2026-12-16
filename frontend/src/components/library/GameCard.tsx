@@ -1,7 +1,10 @@
+import { Link } from 'react-router-dom';
 import { Badge } from '../common';
 import {
   GAME_STATUS_BADGE_VARIANT,
   GAME_STATUS_LABELS,
+  getItemHoursPlayed,
+  getItemWinRate,
   type LibraryItem,
 } from '../../types/library';
 
@@ -19,6 +22,10 @@ const statusOverlayStyles = {
 
 function GameCard({ item, viewMode = 'grid', onSelect }: GameCardProps) {
   const { game, status, rating, review } = item;
+  const hoursPlayed = getItemHoursPlayed(item);
+  const winRate = getItemWinRate(item);
+  const detailsPath = `/games/${game.rawg_id}`;
+
   const platforms = game.platform
     ? game.platform
         .split(',')
@@ -34,7 +41,12 @@ function GameCard({ item, viewMode = 'grid', onSelect }: GameCardProps) {
           onSelect ? 'cursor-pointer' : ''
         }`}
       >
-        <div className="h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-200">
+        <Link
+          to={detailsPath}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`Vezi pagina jocului ${game.title}`}
+          className="h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
           {game.cover_url ? (
             <img
               src={game.cover_url}
@@ -47,13 +59,17 @@ function GameCard({ item, viewMode = 'grid', onSelect }: GameCardProps) {
               {game.title}
             </div>
           )}
-        </div>
+        </Link>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate font-display text-base font-bold text-text-primary">
+            <Link
+              to={detailsPath}
+              onClick={(e) => e.stopPropagation()}
+              className="truncate font-display text-base font-bold text-text-primary transition-colors hover:text-primary"
+            >
               {game.title}
-            </h3>
+            </Link>
             <Badge variant={GAME_STATUS_BADGE_VARIANT[status]}>
               {GAME_STATUS_LABELS[status]}
             </Badge>
@@ -62,6 +78,20 @@ function GameCard({ item, viewMode = 'grid', onSelect }: GameCardProps) {
             {game.genres || 'Fără gen specificat'}
             {game.release_year ? ` • ${game.release_year}` : ''}
           </p>
+          {(hoursPlayed !== null || winRate !== null) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-text-secondary">
+              {hoursPlayed !== null && (
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-text-primary">
+                  ⏱ {hoursPlayed} h
+                </span>
+              )}
+              {winRate !== null && (
+                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-amber-800">
+                  🏆 {winRate}%
+                </span>
+              )}
+            </div>
+          )}
           {review && (
             <p className="mt-1.5 line-clamp-1 text-xs text-text-secondary">
               „{review}”
@@ -92,24 +122,31 @@ function GameCard({ item, viewMode = 'grid', onSelect }: GameCardProps) {
     >
       {/* Cover image area */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-200">
-        {game.cover_url ? (
-          <img
-            src={game.cover_url}
-            alt={game.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-indigo-500 to-slate-800 p-4 text-center font-display text-lg font-bold text-white">
-            {game.title}
-          </div>
-        )}
+        <Link
+          to={detailsPath}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`Vezi pagina jocului ${game.title}`}
+          className="block h-full w-full"
+        >
+          {game.cover_url ? (
+            <img
+              src={game.cover_url}
+              alt={game.title}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-indigo-500 to-slate-800 p-4 text-center font-display text-lg font-bold text-white">
+              {game.title}
+            </div>
+          )}
+        </Link>
 
         {/* Gradient overlay for readability */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent" />
 
         {/* Top badges */}
-        <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-xs ${statusOverlayStyles[status]}`}
           >
@@ -130,7 +167,13 @@ function GameCard({ item, viewMode = 'grid', onSelect }: GameCardProps) {
             </p>
           )}
           <h3 className="line-clamp-2 font-display text-base font-bold leading-snug text-white">
-            {game.title}
+            <Link
+              to={detailsPath}
+              onClick={(e) => e.stopPropagation()}
+              className="hover:underline"
+            >
+              {game.title}
+            </Link>
           </h3>
         </div>
       </div>
@@ -146,12 +189,27 @@ function GameCard({ item, viewMode = 'grid', onSelect }: GameCardProps) {
           )}
         </div>
 
+        {(hoursPlayed !== null || winRate !== null) && (
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            {hoursPlayed !== null && (
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-text-primary">
+                ⏱ {hoursPlayed} h
+              </span>
+            )}
+            {winRate !== null && (
+              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-amber-800">
+                🏆 {winRate}%
+              </span>
+            )}
+          </div>
+        )}
+
         {review && (
           <p className="line-clamp-2 text-xs text-text-secondary">„{review}”</p>
         )}
 
         <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs font-medium text-primary">
-          <span>Vezi detalii</span>
+          <span>Editează</span>
           <span aria-hidden="true">→</span>
         </div>
       </div>
