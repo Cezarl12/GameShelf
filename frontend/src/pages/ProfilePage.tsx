@@ -189,6 +189,21 @@ function ProfilePage() {
   const completionRate =
     totalGames > 0 ? Math.round((completedCount / totalGames) * 100) : 0;
 
+  const playStats = stats?.playStats;
+  const hasPlayStats = Boolean(
+    playStats &&
+    (playStats.totalHours > 0 ||
+      playStats.totalMatches > 0 ||
+      playStats.totalWins > 0 ||
+      playStats.totalLosses > 0 ||
+      playStats.topByHours.length > 0 ||
+      playStats.topByWinRate.length > 0)
+  );
+  const maxTopHours =
+    playStats && playStats.topByHours.length > 0
+      ? Math.max(...playStats.topByHours.map((g) => g.hours), 1)
+      : 1;
+
   return (
     <section className="space-y-6">
       {/* Page Header */}
@@ -410,6 +425,181 @@ function ProfilePage() {
                 </div>
               )}
             </Card>
+
+            {/* Play Stats Section (FE-3) */}
+            <section aria-labelledby="play-stats-heading" className="space-y-4">
+              <div>
+                <h2
+                  id="play-stats-heading"
+                  className="font-display text-xl font-bold text-text-primary"
+                >
+                  Statistici de joc
+                </h2>
+                <p className="mt-0.5 text-xs text-text-secondary">
+                  Rezumatul orelor jucate, al partidelor și al procentelor tale
+                  de victorii.
+                </p>
+              </div>
+
+              {!hasPlayStats || !playStats ? (
+                <Card padding="md" className="text-center">
+                  <p className="text-sm text-text-secondary">
+                    Adaugă ore sau partide la jocurile tale ca să vezi
+                    statistici.
+                  </p>
+                  <div className="mt-4">
+                    <Link to="/library">
+                      <Button variant="outline" size="sm">
+                        Mergi la Biblioteca mea
+                      </Button>
+                    </Link>
+                  </div>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  {/* 4 Play Stats Cards */}
+                  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    <Card padding="sm">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                        Ore totale
+                      </p>
+                      <p className="mt-2 font-display text-2xl font-bold text-text-primary sm:text-3xl">
+                        {playStats.totalHours} h
+                      </p>
+                    </Card>
+
+                    <Card padding="sm">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                        Partide jucate
+                      </p>
+                      <p className="mt-2 font-display text-2xl font-bold text-primary sm:text-3xl">
+                        {playStats.totalMatches}
+                      </p>
+                    </Card>
+
+                    <Card padding="sm">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                        Victorii / Înfrângeri
+                      </p>
+                      <p className="mt-2 font-display text-2xl font-bold text-text-primary sm:text-3xl">
+                        <span className="text-accent">
+                          {playStats.totalWins}
+                        </span>
+                        <span className="mx-1 text-text-secondary">/</span>
+                        <span className="text-danger">
+                          {playStats.totalLosses}
+                        </span>
+                      </p>
+                    </Card>
+
+                    <Card padding="sm">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                        Procent de victorii
+                      </p>
+                      <p className="mt-2 font-display text-2xl font-bold text-amber-600 sm:text-3xl">
+                        {playStats.winRate !== null
+                          ? `${playStats.winRate}%`
+                          : '—'}
+                      </p>
+                    </Card>
+                  </div>
+
+                  {/* Top 5 by Hours + Top by Win Rate */}
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {/* Top 5 games by hours (CSS/Tailwind horizontal bar chart) */}
+                    <Card padding="md" className="space-y-4">
+                      <h3 className="font-display text-base font-semibold text-text-primary">
+                        Top 5 jocuri după ore
+                      </h3>
+
+                      {playStats.topByHours.length === 0 ? (
+                        <p className="text-sm text-text-secondary">
+                          Nu ai încă jocuri cu ore înregistrate.
+                        </p>
+                      ) : (
+                        <div className="space-y-3">
+                          {playStats.topByHours.slice(0, 5).map((game) => {
+                            const widthPercent = Math.max(
+                              4,
+                              Math.round((game.hours / maxTopHours) * 100)
+                            );
+                            return (
+                              <div key={game.rawgId} className="space-y-1">
+                                <div className="flex items-center justify-between gap-2 text-sm">
+                                  <Link
+                                    to={`/games/${game.rawgId}`}
+                                    className="truncate font-medium text-text-primary hover:text-primary hover:underline"
+                                  >
+                                    {game.title}
+                                  </Link>
+                                  <span className="shrink-0 text-xs font-semibold text-text-primary">
+                                    {game.hours} h
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <div
+                                    className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100"
+                                    role="progressbar"
+                                    aria-label={`${game.title}: ${game.hours} ore`}
+                                    aria-valuenow={game.hours}
+                                    aria-valuemin={0}
+                                    aria-valuemax={maxTopHours}
+                                  >
+                                    <div
+                                      className="h-full rounded-full bg-primary transition-all duration-300"
+                                      style={{ width: `${widthPercent}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </Card>
+
+                    {/* Top by Win Rate */}
+                    <Card padding="md" className="space-y-4">
+                      <h3 className="font-display text-base font-semibold text-text-primary">
+                        Cele mai bune procente de victorii
+                      </h3>
+
+                      {playStats.topByWinRate.length === 0 ? (
+                        <p className="text-sm text-text-secondary">
+                          Sunt necesare minimum 5 partide decise pentru a apărea
+                          în clasament.
+                        </p>
+                      ) : (
+                        <ul className="divide-y divide-border">
+                          {playStats.topByWinRate.slice(0, 5).map((game) => (
+                            <li
+                              key={game.rawgId}
+                              className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                            >
+                              <div className="min-w-0">
+                                <Link
+                                  to={`/games/${game.rawgId}`}
+                                  className="block truncate text-sm font-medium text-text-primary hover:text-primary hover:underline"
+                                >
+                                  {game.title}
+                                </Link>
+                                <p className="text-xs text-text-secondary">
+                                  {game.matches}{' '}
+                                  {game.matches === 1 ? 'partidă' : 'partide'}
+                                </p>
+                              </div>
+                              <Badge variant="warning">
+                                🏆 {game.winRate}%
+                              </Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </Card>
+                  </div>
+                </div>
+              )}
+            </section>
 
             {/* Danger Zone */}
             <Card padding="md" className="border-red-200 bg-red-50/40">

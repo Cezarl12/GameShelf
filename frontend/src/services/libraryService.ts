@@ -42,6 +42,10 @@ export const libraryService = {
       status?: GameStatus;
       rating?: number | null;
       review?: string | null;
+      hoursPlayed?: number | null;
+      matchesPlayed?: number | null;
+      wins?: number | null;
+      losses?: number | null;
     }
   ): Promise<LibraryItem> {
     const { data } = await api.patch<LibraryItem>(`/library/${id}`, payload);

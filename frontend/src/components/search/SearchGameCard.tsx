@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Badge, Button, Card } from '../common';
 import type { RawgSearchResult } from '../../types/game';
 import {
@@ -39,11 +40,10 @@ function SearchGameCard({
       className="flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md"
     >
       {/* Cover Image */}
-      <button
-        type="button"
-        onClick={() => onViewDetails(game)}
+      <Link
+        to={`/games/${game.rawgId}`}
         className="group relative block aspect-video w-full overflow-hidden bg-slate-100 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        aria-label={`Vezi detalii pentru ${game.title}`}
+        aria-label={`Vezi pagina jocului ${game.title}`}
       >
         {game.coverUrl && !imageError ? (
           <img
@@ -83,18 +83,17 @@ function SearchGameCard({
             </Badge>
           </div>
         )}
-      </button>
+      </Link>
 
       {/* Content */}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onViewDetails(game)}
+          <Link
+            to={`/games/${game.rawgId}`}
             className="line-clamp-2 text-left font-display text-base font-semibold text-text-primary transition-colors hover:text-primary"
           >
             {game.title}
-          </button>
+          </Link>
         </div>
 
         {/* Genres */}
