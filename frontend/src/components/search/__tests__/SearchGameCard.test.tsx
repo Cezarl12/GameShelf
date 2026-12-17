@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import SearchGameCard from '../SearchGameCard';
 import type { RawgSearchResult } from '../../../types/game';
@@ -20,12 +21,14 @@ describe('SearchGameCard', () => {
     const handleDetails = vi.fn();
 
     render(
-      <SearchGameCard
-        game={sampleGame}
-        isAdding={false}
-        onAdd={handleAdd}
-        onViewDetails={handleDetails}
-      />
+      <MemoryRouter>
+        <SearchGameCard
+          game={sampleGame}
+          isAdding={false}
+          onAdd={handleAdd}
+          onViewDetails={handleDetails}
+        />
+      </MemoryRouter>
     );
 
     expect(screen.getByText('The Witcher 3: Wild Hunt')).toBeInTheDocument();
@@ -44,13 +47,15 @@ describe('SearchGameCard', () => {
 
   it('afișează starea „În bibliotecă” când jocul este deja adăugat', () => {
     render(
-      <SearchGameCard
-        game={sampleGame}
-        libraryStatus="PLAYING"
-        isAdding={false}
-        onAdd={vi.fn()}
-        onViewDetails={vi.fn()}
-      />
+      <MemoryRouter>
+        <SearchGameCard
+          game={sampleGame}
+          libraryStatus="PLAYING"
+          isAdding={false}
+          onAdd={vi.fn()}
+          onViewDetails={vi.fn()}
+        />
+      </MemoryRouter>
     );
 
     const addedButton = screen.getByRole('button', { name: /În bibliotecă/i });
