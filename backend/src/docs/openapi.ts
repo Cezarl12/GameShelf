@@ -49,8 +49,8 @@ export const openApiSpec: JsonObject = {
           id: { type: 'string', format: 'uuid' },
           email: { type: 'string', format: 'email', example: 'alice@gameshelf.test' },
           username: { type: 'string', example: 'Alice' },
-          avatarUrl: { type: 'string', nullable: true, example: null },
-          createdAt: { type: 'string', format: 'date-time' },
+          avatar_url: { type: 'string', nullable: true, example: null },
+          created_at: { type: 'string', format: 'date-time' },
         },
       },
       AuthResponse: {
